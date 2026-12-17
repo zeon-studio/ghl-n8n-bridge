@@ -1,11 +1,20 @@
 import crypto from "crypto";
 import { WebhookError } from "../errors";
 
-// Ed25519 public key for X-GHL-Signature (current)
+// Ed25519 public keys for X-GHL-Signature
 // Source: https://marketplace.gohighlevel.com/docs/webhook/WebhookIntegrationGuide
-const GHL_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
+// Accept either key during the rotation. Remove the current key after
+// 2026-12-21 07:30 UTC, once HighLevel signs only with the new key.
+const GHL_PUBLIC_KEYS = [
+  // New key: used from December 21, 2026, 07:30 UTC
+  `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAzhX2Zu2n99HuGVhwjXS13e9gkypdaI/p6YN8XLpFLOY=
+-----END PUBLIC KEY-----`,
+  // Current key: remove after December 21, 2026, 07:30 UTC
+  `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=
------END PUBLIC KEY-----`;
+-----END PUBLIC KEY-----`,
+];
 
 // RSA-SHA256 public key for X-WH-Signature (legacy — deprecated July 1 2026)
 // Source: https://marketplace.gohighlevel.com/docs/webhook/WebhookIntegrationGuide
@@ -25,13 +34,15 @@ T1hhTiaCeIY/OwwwNUY2yvcCAwEAAQ==
 -----END PUBLIC KEY-----`;
 
 function verifyGhl(rawBody: string, signature: string): boolean {
-  try {
-    const payloadBuffer = Buffer.from(rawBody, "utf8");
-    const signatureBuffer = Buffer.from(signature, "base64");
-    return crypto.verify(null, payloadBuffer, GHL_PUBLIC_KEY, signatureBuffer);
-  } catch {
-    return false;
-  }
+  const payloadBuffer = Buffer.from(rawBody, "utf8");
+  const signatureBuffer = Buffer.from(signature, "base64");
+  return GHL_PUBLIC_KEYS.some((publicKey) => {
+    try {
+      return crypto.verify(null, payloadBuffer, publicKey, signatureBuffer);
+    } catch {
+      return false;
+    }
+  });
 }
 
 function verifyLegacy(rawBody: string, signature: string): boolean {
