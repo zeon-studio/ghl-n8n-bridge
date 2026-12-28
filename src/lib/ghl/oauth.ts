@@ -1,4 +1,5 @@
 import { TokenError } from "../errors";
+import { requestOAuthToken } from "./oauth-token";
 
 const OAUTH_BASE_URL = "https://services.leadconnectorhq.com/oauth/token";
 const API_BASE_URL = "https://services.leadconnectorhq.com";
@@ -55,8 +56,6 @@ export async function exchangeCodeForTokens(
   redirectUri?: string,
 ): Promise<OAuthTokenResponse> {
   const bodyParams: Record<string, string> = {
-    client_id: process.env.NEXT_PUBLIC_GHL_CLIENT_ID!,
-    client_secret: process.env.GHL_CLIENT_SECRET!,
     grant_type: "authorization_code",
     code,
   };
@@ -65,18 +64,9 @@ export async function exchangeCodeForTokens(
     bodyParams.redirect_uri = redirectUri;
   }
 
-  const body = new URLSearchParams(bodyParams);
-
   const url = `${OAUTH_BASE_URL}?version_id=${getAppVersionId()}`;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Accept: "application/json",
-    },
-    body: body.toString(),
-  });
+  const res = await requestOAuthToken(url, bodyParams);
 
   if (!res.ok) {
     const errorData = await res.text();
@@ -93,22 +83,11 @@ export async function exchangeCodeForTokens(
 export async function refreshAccessToken(
   refreshToken: string,
 ): Promise<OAuthTokenResponse> {
-  const body = new URLSearchParams({
-    client_id: process.env.NEXT_PUBLIC_GHL_CLIENT_ID!,
-    client_secret: process.env.GHL_CLIENT_SECRET!,
-    grant_type: "refresh_token",
-    refresh_token: refreshToken,
-  });
-
   const url = `${OAUTH_BASE_URL}?version_id=${getAppVersionId()}`;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Accept: "application/json",
-    },
-    body: body.toString(),
+  const res = await requestOAuthToken(url, {
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
   });
 
   if (!res.ok) {
