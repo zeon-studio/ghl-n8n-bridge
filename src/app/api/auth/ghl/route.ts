@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { getAuthorizationClientId } from "@/lib/ghl/oauth-token";
 import { GHL_SCOPES_STRING } from "@/lib/ghl/scopes";
 
 export const runtime = "nodejs";
@@ -8,7 +7,7 @@ export async function GET(): Promise<NextResponse> {
   try {
     const base = process.env.GHL_BASE_URL || "https://marketplace.leadconnectorhq.com";
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/callback`;
-    const clientId = getAuthorizationClientId();
+    const clientId = process.env.NEXT_PUBLIC_GHL_CLIENT_ID;
 
     if (!clientId) {
       throw new Error("Missing NEXT_PUBLIC_GHL_CLIENT_ID");
