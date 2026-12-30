@@ -55,9 +55,23 @@ export async function POST(req: NextRequest) {
     const locationId = payload.locationId;
     const eventType = payload.type;
 
-    if (!locationId || !eventType) {
+    if (!eventType) {
       logger.warn("Invalid webhook payload format", { payload });
       return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+    }
+
+    // Agency-level events, such as an agency-wide UNINSTALL, carry a companyId
+    // but no locationId. Subscriptions are per location, so there is nowhere to
+    // deliver them. Acknowledge them so GoHighLevel does not keep retrying.
+    if (!locationId) {
+      logger.info(
+        "Agency-level webhook acknowledged, no location to route to",
+        {
+          eventType,
+          companyId: payload.companyId,
+        },
+      );
+      return NextResponse.json({ success: true, ignored: "agency_event" });
     }
 
     const deliveryMode = (
