@@ -164,7 +164,7 @@ export default function AdminLoginPage() {
 
       {/* Footer */}
       <footer className="relative z-10 text-center text-xs text-muted-foreground py-2">
-        <p>© 2026 Zeon Studio • GoHighLevel Token Broker Backend</p>
+        <p>© 2027 Zeon Studio • GoHighLevel Token Broker Backend</p>
       </footer>
     </div>
   );
